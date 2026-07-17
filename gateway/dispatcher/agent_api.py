@@ -12,6 +12,11 @@ TRACKING_RESULTS = {}
 
 class AgentDispatcher:
     def __init__(self, agent_api_url: str = settings.AGENT_API_URL):
+        if not agent_api_url.endswith("/incident/stream"):
+            if agent_api_url.endswith("/"):
+                agent_api_url += "incident/stream"
+            else:
+                agent_api_url += "/incident/stream"
         self.agent_api_url = agent_api_url
 
     def dispatch(self, event: StandardEmergencyEvent) -> bool:
