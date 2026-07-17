@@ -23,6 +23,7 @@ from data import mock_store
 
 # Import all agents
 from agents import intake
+from agents import security_filter
 from agents import triage
 from agents import verifier
 from agents import ambulance_classifier
@@ -60,6 +61,37 @@ async def process_incident_stream(incident_input: IncidentInput) -> AsyncGenerat
     # Extract data for downstream
     consolidated_text = intake_res.result.consolidated_text
     caller_location = intake_res.result.location
+    
+    # -----------------------------------------------------------------------
+    # 1.5 Security Filter
+    # -----------------------------------------------------------------------
+    security_res = await security_filter.run(incident_input.incident_id, consolidated_text)
+    _update_state(security_res)
+    yield security_res
+    
+    if not security_res.result.is_safe:
+        logger.warning("Orchestrator: Security filter rejected incident %s: %s", incident_input.incident_id, security_res.result.reason)
+        
+        final_decision = FinalDecision(
+            severity_score=1, # Dummy score since it's rejected
+            ambulance=None,
+            hospital=None,
+            requires_human_review=False,
+            is_rejected=True,
+            rejection_reason=security_res.result.reason
+        )
+        
+        final_output = FinalOutput(
+            incident_id=incident_input.incident_id,
+            final_decision=final_decision,
+            agent_trace=trace,
+            hospital_admission_report=None,
+            human_readable_brief="Request was rejected by the security filter: " + security_res.result.reason,
+            map_data=None
+        )
+        yield final_output
+        return
+
     
     # -----------------------------------------------------------------------
     # 2 & 3. Triage <-> Verifier Loop (Max 1 retry)

@@ -60,8 +60,16 @@ class FinalDecision(BaseModel):
         le=10,
         description="Final agreed severity score (1 = minor, 10 = immediately life-threatening).",
     )
-    ambulance: AssignedAmbulance = Field(description="Ambulance dispatched to this incident.")
-    hospital: AssignedHospital = Field(description="Hospital the patient will be taken to.")
+    ambulance: Optional[AssignedAmbulance] = Field(default=None, description="Ambulance dispatched to this incident. Null if rejected.")
+    hospital: Optional[AssignedHospital] = Field(default=None, description="Hospital the patient will be taken to. Null if rejected.")
+    is_rejected: bool = Field(
+        default=False,
+        description="True if the request was blocked by the security filter (e.g., spam, prank, prompt injection)."
+    )
+    rejection_reason: Optional[str] = Field(
+        default=None,
+        description="The reason provided by the security filter if the request was rejected."
+    )
     requires_human_review: bool = Field(
         description=(
             "True if any agent confidence < 0.5, or the Verifier↔Triage loop "
@@ -157,8 +165,9 @@ class FinalOutput(BaseModel):
             "Append-only; orchestrator adds each result immediately after the agent returns."
         ),
     )
-    hospital_admission_report: HospitalAdmissionReport = Field(
-        description="Pre-filled admission document for the matched hospital.",
+    hospital_admission_report: Optional[HospitalAdmissionReport] = Field(
+        default=None,
+        description="Pre-filled admission document for the matched hospital. Null if rejected.",
     )
     human_readable_brief: str = Field(
         description=(

@@ -26,7 +26,9 @@ class AgentDispatcher:
             "agent_trace": [],
             "map_data": None,
             "hospital_report": None,
-            "brief": None
+            "brief": None,
+            "is_rejected": False,
+            "rejection_reason": None
         }
 
         # Map our StandardEmergencyEvent to the agent backend's IncidentInput
@@ -82,6 +84,10 @@ class AgentDispatcher:
                                     TRACKING_RESULTS[event.id]["map_data"] = data.get("map_data")
                                     TRACKING_RESULTS[event.id]["hospital_report"] = data.get("hospital_admission_report")
                                     TRACKING_RESULTS[event.id]["brief"] = data.get("human_readable_brief")
+                                    
+                                    fd = data.get("final_decision", {})
+                                    TRACKING_RESULTS[event.id]["is_rejected"] = fd.get("is_rejected", False)
+                                    TRACKING_RESULTS[event.id]["rejection_reason"] = fd.get("rejection_reason", None)
                                     
                                     # Overwrite the agent trace just to ensure consistency
                                     if "agent_trace" in data:

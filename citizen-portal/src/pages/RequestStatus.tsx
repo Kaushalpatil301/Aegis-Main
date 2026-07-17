@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, Activity, ArrowRight, BrainCircuit, MapPin, MessageSquare, Loader2 } from 'lucide-react';
+import { CheckCircle2, Activity, ArrowRight, BrainCircuit, MapPin, MessageSquare, Loader2, ShieldAlert } from 'lucide-react';
 
 interface LogEntry {
   sender: string;
@@ -22,6 +22,8 @@ export default function RequestStatus() {
   const [agentTrace, setAgentTrace] = useState<any[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [finalData, setFinalData] = useState<any>(null);
+  const [isRejected, setIsRejected] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState("");
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval>;
@@ -43,6 +45,10 @@ export default function RequestStatus() {
           }
           if (data.status === "completed") {
             setFinalData(data);
+            if (data.is_rejected) {
+                setIsRejected(true);
+                setRejectionReason(data.rejection_reason || "Request was blocked by security filters.");
+            }
             setStep(6);
             setIsLoaded(true);
             if (interval) clearInterval(interval);
@@ -217,10 +223,26 @@ export default function RequestStatus() {
         </div>
       )}
 
+      {isLoaded && isRejected && (
+        <div className="neu-box p-6 bg-[#ffc2d1] border-4 border-black mt-4 shadow-[8px_8px_0px_black]">
+          <h3 className="text-2xl font-black text-red-600 border-b-4 border-black pb-2 mb-4 uppercase flex items-center gap-2">
+            <ShieldAlert className="w-8 h-8" /> Request Blocked
+          </h3>
+          <div className="bg-white p-4 border-2 border-black">
+            <p className="font-black text-sm uppercase text-gray-500 mb-1">Reason for Rejection</p>
+            <p className="font-bold text-lg">{rejectionReason}</p>
+          </div>
+        </div>
+      )}
+
       <div className="flex justify-center mt-2">
-        {isLoaded ? (
+        {isLoaded && !isRejected ? (
           <Link to={`/tracking/${id || 'SIM-8842'}`} className="neu-btn px-8 py-4 flex items-center gap-2 bg-[#2dd4bf] text-black text-xl hover:translate-y-[2px] hover:translate-x-[2px]">
              PROCEED TO LIVE TRACKING <ArrowRight className="w-6 h-6" />
+          </Link>
+        ) : isLoaded && isRejected ? (
+          <Link to="/" className="neu-btn px-8 py-4 flex items-center gap-2 bg-[#fdf274] text-black text-xl hover:translate-y-[2px] hover:translate-x-[2px]">
+             RETURN TO HOME
           </Link>
         ) : (
           <div className="neu-btn px-6 py-3 flex items-center gap-2 opacity-50 pointer-events-none bg-gray-200">
