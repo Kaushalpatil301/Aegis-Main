@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldAlert, Phone, Clock, Activity, FileText, AlertTriangle } from 'lucide-react';
+import { ShieldAlert, Clock, Activity, FileText, AlertTriangle } from 'lucide-react';
 
 export interface HospitalReportData {
   patient_name: string | null;
@@ -16,7 +16,7 @@ export interface HospitalReportData {
 
 interface HospitalReportPDFProps {
   data: HospitalReportData;
-  reportRef: React.RefObject<HTMLDivElement>;
+  reportRef: React.RefObject<HTMLDivElement | null>;
 }
 
 export default function HospitalReportPDF({ data, reportRef }: HospitalReportPDFProps) {
