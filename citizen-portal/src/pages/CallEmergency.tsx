@@ -16,7 +16,7 @@ export default function CallEmergency() {
   const [callDuration, setCallDuration] = useState(0);
   const [transcript, setTranscript] = useState<string[]>([]);
   
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const recognitionRef = useRef<any>(null);
   const synthesisRef = useRef<SpeechSynthesisUtterance | null>(null);
 

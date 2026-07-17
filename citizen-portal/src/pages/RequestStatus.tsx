@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, Activity, ArrowRight, BrainCircuit, MapPin, Truck, Stethoscope, MessageSquare, Loader2, Navigation, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, Activity, ArrowRight, BrainCircuit, MapPin, MessageSquare, Loader2 } from 'lucide-react';
 
 interface LogEntry {
   sender: string;
