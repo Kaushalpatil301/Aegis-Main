@@ -86,3 +86,7 @@ async def handle_incident_stream(incident: IncidentInput):
             yield f'data: {{"error": "Internal Server Error: {str(exc)}"}}\n\n'
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8001)
