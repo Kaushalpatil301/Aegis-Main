@@ -310,8 +310,8 @@ export default function RequestStatus() {
         </div>
       )}
       
-      {isLoaded && finalData?.hospital_admission_report && (
-         <HospitalReportPDF data={finalData.hospital_admission_report} reportRef={reportRef} />
+      {isLoaded && finalData?.hospital_report && (
+         <HospitalReportPDF data={finalData.hospital_report} reportRef={reportRef} />
       )}
 
       <div className="flex justify-center mt-2 gap-4 flex-wrap">
