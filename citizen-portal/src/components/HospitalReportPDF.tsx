@@ -24,7 +24,7 @@ export default function HospitalReportPDF({ data, reportRef }: HospitalReportPDF
   // But for better debuggability, we can render it inside a visually hidden container
   
   return (
-    <div style={{ position: 'absolute', opacity: 0, pointerEvents: 'none', zIndex: -1000, top: 0, left: 0 }}>
+    <div style={{ position: 'absolute', left: '-9999px', top: 0 }}>
       <div 
         ref={reportRef} 
         className="bg-white p-10 font-sans text-black"
