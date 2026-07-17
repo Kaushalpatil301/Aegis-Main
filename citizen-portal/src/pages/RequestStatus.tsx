@@ -10,44 +10,56 @@ interface LogEntry {
   color: string;
 }
 
-const GIBBERISH_LINES = [
-  "Initializing neural net routing protocols...",
-  "Bypassing mainframe security subroutines...",
-  "Encrypting payload via SHA-256...",
-  "Calibrating quantum flux capacitors...",
-  "Establishing secure handshake with OpenRouter...",
-  "Parsing JSON AST through tensor cores...",
-  "Running heuristics on semantic text blocks...",
-  "Injecting dependency inversion matrices...",
-  "Compiling multi-agent dispatcher graphs...",
-  "Resolving geospatial coordinates...",
-  "Allocating dynamic memory in WebAssembly...",
-  "Fetching satellite imagery for ETA calculation...",
-  "Calculating optimal pathing algorithms...",
-  "Running Monte Carlo simulations on traffic data..."
+const CLAUDE_THINKING_LINES = [
+  "Pondering...",
+  "Thinking...",
+  "Analyzing...",
+  "Reasoning...",
+  "Processing...",
+  "Mulling it over...",
+  "Crunching tokens...",
+  "Untangling logic...",
+  "Connecting dots...",
+  "Consulting the vibes...",
+  "Synthesizing thoughts...",
+  "Weighing options...",
+  "Formulating response...",
+  "Percolating ideas...",
+  "Digesting context...",
+  "Cross-referencing neurons...",
+  "Assembling coherence...",
+  "Spinning up reasoning...",
+  "Deliberating...",
+  "Composing thoughts..."
 ];
 
-function JibberishTerminal() {
-  const [lines, setLines] = useState<string[]>([]);
+function ThinkingState() {
+  const [line, setLine] = useState<string>(CLAUDE_THINKING_LINES[0]);
   
   useEffect(() => {
+    let index = 0;
     const interval = setInterval(() => {
-      setLines(prev => {
-        const nextLine = GIBBERISH_LINES[Math.floor(Math.random() * GIBBERISH_LINES.length)];
-        const newLines = [...prev, `[${new Date().toISOString().split('T')[1].slice(0, 12)}] > ${nextLine}`];
-        if (newLines.length > 4) newLines.shift();
-        return newLines;
-      });
-    }, 600);
+      index = (index + 1) % CLAUDE_THINKING_LINES.length;
+      setLine(CLAUDE_THINKING_LINES[index]);
+    }, 1500);
     return () => clearInterval(interval);
   }, []);
 
   return (
-    <div className="bg-black text-[#2dd4bf] p-3 font-mono text-xs text-left w-full flex-1 border-4 border-black flex flex-col justify-end min-h-[120px]">
-      {lines.map((line, i) => (
-        <div key={i}>{line}</div>
-      ))}
-      <div className="animate-pulse">_</div>
+    <div className="flex flex-col items-center justify-center p-6 text-center w-full min-h-[120px] bg-transparent">
+      <Loader2 className="w-8 h-8 animate-spin mb-4 text-primary" />
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={line}
+          initial={{ opacity: 0, y: 5 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -5 }}
+          transition={{ duration: 0.3 }}
+          className="font-black uppercase text-xl text-black drop-shadow-[2px_2px_0px_#2dd4bf]"
+        >
+          {line}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }
@@ -167,7 +179,7 @@ export default function RequestStatus() {
         
         {!isLoaded && (
           <div className="col-span-full neu-box p-4 flex flex-col items-center justify-center bg-[#fdf0d5]">
-             <JibberishTerminal />
+             <ThinkingState />
           </div>
         )}
       </div>
