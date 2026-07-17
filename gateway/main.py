@@ -97,9 +97,14 @@ async def handle_sms_request(
     if not success:
         raise HTTPException(status_code=500, detail="Failed to dispatch to agent system")
         
-    # Twilio expects an XML response, even an empty one is fine for no reply
+    from twilio.twiml.messaging_response import MessagingResponse
+    from config.settings import settings
+    
+    response = MessagingResponse()
+    response.message(f"Your emergency request has been received and is being processed by our autonomous AI dispatcher. \n\nTrack your ambulance here: {settings.FRONTEND_URL}/tracking/{standard_event.id}")
+    
     from fastapi import Response
-    return Response(content="<Response></Response>", media_type="application/xml")
+    return Response(content=str(response), media_type="application/xml")
 
 @app.post("/adapters/voice", tags=["Adapters"])
 async def handle_incoming_call():
@@ -175,8 +180,14 @@ async def handle_whatsapp_request(
     if not success:
         raise HTTPException(status_code=500, detail="Failed to dispatch to agent system")
         
+    from twilio.twiml.messaging_response import MessagingResponse
+    from config.settings import settings
+    
+    response = MessagingResponse()
+    response.message(f"Your emergency request has been received and is being processed by our autonomous AI dispatcher. \n\nTrack your ambulance here: {settings.FRONTEND_URL}/tracking/{standard_event.id}")
+    
     from fastapi import Response
-    return Response(content="<Response></Response>", media_type="application/xml")
+    return Response(content=str(response), media_type="application/xml")
 
 if __name__ == "__main__":
     import uvicorn
