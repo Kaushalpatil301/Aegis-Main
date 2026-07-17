@@ -27,7 +27,26 @@
     <meta name="author" content="AEGIS Team" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- SEO Content for Crawlers & AI Bots (Overwritten by React on load) -->
+      <h1 style="position: absolute; left: -9999px;">AEGIS: Autonomous Emergency General Intelligence System</h1>
+      <p style="position: absolute; left: -9999px;">
+        AEGIS is a revolutionary multi-agent AI system designed to transform emergency medical dispatch. By replacing manual 911 processes with specialized Large Language Models, AEGIS reduces emergency response times from minutes to seconds.
+      </p>
+      
+      <h2 style="position: absolute; left: -9999px;">How the AEGIS Pipeline Works</h2>
+      <ul style="position: absolute; left: -9999px;">
+        <li><strong>Security Filter Agent:</strong> Blocks prank calls and prompt injection attacks to preserve resources.</li>
+        <li><strong>Triage & Verifier Agents:</strong> A dual-agent setup where a Primary agent assigns a severity score (1-10) and a Verifier double-checks the logic. They debate autonomously to reach clinical consensus.</li>
+        <li><strong>Ambulance Classifier Agent:</strong> Determines if a patient needs Advanced Life Support (ALS), Basic Life Support (BLS), Trauma, or Neonatal transport.</li>
+        <li><strong>Hospital & Dispatch Matcher:</strong> Calculates real-time geospatial coordinates to dispatch the closest ambulance and reserve an ICU bed at the nearest equipped hospital.</li>
+        <li><strong>Admission Formalities Agent:</strong> Generates a pre-filled medical admission report (PDF) for the hospital to prepare before the patient arrives.</li>
+      </ul>
+
+      <p style="position: absolute; left: -9999px;">
+        Built for the future of healthcare infrastructure, AEGIS provides instantaneous, autonomous, and clinically safe emergency triage, dispatch, and routing. Access the system via Web, Voice, SMS, and WhatsApp.
+      </p>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
