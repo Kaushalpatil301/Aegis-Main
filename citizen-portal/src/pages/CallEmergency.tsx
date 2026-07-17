@@ -82,7 +82,7 @@ Do not use markdown. Speak naturally as a phone operator.` }
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     
     try {
-      const response = await axios.post('http://localhost:8000/adapters/web', {
+      const response = await axios.post('https://aegis-main-1.onrender.com/adapters/web', {
         user_name: 'Voice Caller',
         user_email: 'voice@aegis.ai',
         emergency_details: summary,

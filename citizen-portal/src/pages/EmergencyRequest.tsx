@@ -121,7 +121,7 @@ export default function EmergencyRequest() {
     formData.append('file', audioBlob, 'emergency.wav');
     
     try {
-      const response = await axios.post('http://localhost:8000/adapters/web/transcribe', formData, {
+      const response = await axios.post('https://aegis-main-1.onrender.com/adapters/web/transcribe', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       
@@ -177,7 +177,7 @@ export default function EmergencyRequest() {
     try {
       const finalDetails = locationCoords ? `${details}\n[Location Coordinates: ${locationCoords}]` : details;
       
-      const response = await axios.post('http://localhost:8000/adapters/web', {
+      const response = await axios.post('https://aegis-main-1.onrender.com/adapters/web', {
         user_name: name || 'Anonymous Citizen',
         user_email: 'unknown@web.portal',
         emergency_details: finalDetails,

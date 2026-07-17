@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 TRACKING_RESULTS = {}
 
 class AgentDispatcher:
-    def __init__(self, agent_api_url: str = "http://127.0.0.1:8001/incident/stream"):
+    def __init__(self, agent_api_url: str = "https://aegis-main-jze2.onrender.com/incident/stream"):
         self.agent_api_url = agent_api_url
 
     def dispatch(self, event: StandardEmergencyEvent) -> bool:

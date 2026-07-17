@@ -27,7 +27,7 @@ export default function RequestStatus() {
     let interval: ReturnType<typeof setInterval>;
     const fetchTrace = async () => {
       try {
-        const res = await fetch(`http://localhost:8000/tracking/${id}`);
+        const res = await fetch(`https://aegis-main-1.onrender.com/tracking/${id}`);
         if (res.ok) {
           const data = await res.json();
           if (data.agent_trace) {
