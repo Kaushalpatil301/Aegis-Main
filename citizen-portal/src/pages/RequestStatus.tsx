@@ -85,8 +85,23 @@ export default function RequestStatus() {
 
   const handleDownloadPDF = async () => {
     if (!reportRef.current) return;
+    
+    const wrapper = reportRef.current.parentElement;
+    if (wrapper) {
+      wrapper.style.opacity = '1';
+      wrapper.style.zIndex = '9999';
+    }
+
     try {
-      const canvas = await html2canvas(reportRef.current, { scale: 2, useCORS: true, logging: false });
+      await new Promise(resolve => setTimeout(resolve, 150)); // Allow browser to paint
+
+      const canvas = await html2canvas(reportRef.current, { 
+        scale: 2, 
+        useCORS: true, 
+        logging: false,
+        backgroundColor: '#ffffff'
+      });
+      
       const imgData = canvas.toDataURL('image/png');
       
       const width = canvas.width / 2 || 800;
@@ -102,6 +117,11 @@ export default function RequestStatus() {
     } catch (error: any) {
       console.error('Failed to generate PDF:', error);
       alert('Failed to generate PDF: ' + (error.message || error.toString()));
+    } finally {
+      if (wrapper) {
+        wrapper.style.opacity = '0.01';
+        wrapper.style.zIndex = '-100';
+      }
     }
   };
 
