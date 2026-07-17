@@ -98,6 +98,11 @@ class AgentDispatcher:
                             except json.JSONDecodeError:
                                 logger.error(f"Failed to parse SSE JSON: {data_str}")
                                 
+            if TRACKING_RESULTS[event.id]["status"] != "completed":
+                logger.error(f"Stream ended but FinalOutput was not received for event {event.id}.")
+                TRACKING_RESULTS[event.id]["status"] = "failed"
+                return False
+                
             logger.info(f"Successfully processed event {event.id} through agents stream.")
             return True
             

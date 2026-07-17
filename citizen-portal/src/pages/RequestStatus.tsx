@@ -128,6 +128,12 @@ export default function RequestStatus() {
             setStep(6);
             setIsLoaded(true);
             if (interval) clearInterval(interval);
+          } else if (data.status === "failed") {
+            setIsRejected(true);
+            setRejectionReason("The AEGIS backend servers are currently spinning up or encountered an error. Please return home and try again in 30 seconds.");
+            setStep(6);
+            setIsLoaded(true);
+            if (interval) clearInterval(interval);
           }
         }
       } catch (err) {
