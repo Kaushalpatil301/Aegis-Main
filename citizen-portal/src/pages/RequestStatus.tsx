@@ -10,6 +10,48 @@ interface LogEntry {
   color: string;
 }
 
+const GIBBERISH_LINES = [
+  "Initializing neural net routing protocols...",
+  "Bypassing mainframe security subroutines...",
+  "Encrypting payload via SHA-256...",
+  "Calibrating quantum flux capacitors...",
+  "Establishing secure handshake with OpenRouter...",
+  "Parsing JSON AST through tensor cores...",
+  "Running heuristics on semantic text blocks...",
+  "Injecting dependency inversion matrices...",
+  "Compiling multi-agent dispatcher graphs...",
+  "Resolving geospatial coordinates...",
+  "Allocating dynamic memory in WebAssembly...",
+  "Fetching satellite imagery for ETA calculation...",
+  "Calculating optimal pathing algorithms...",
+  "Running Monte Carlo simulations on traffic data..."
+];
+
+function JibberishTerminal() {
+  const [lines, setLines] = useState<string[]>([]);
+  
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setLines(prev => {
+        const nextLine = GIBBERISH_LINES[Math.floor(Math.random() * GIBBERISH_LINES.length)];
+        const newLines = [...prev, `[${new Date().toISOString().split('T')[1].slice(0, 12)}] > ${nextLine}`];
+        if (newLines.length > 4) newLines.shift();
+        return newLines;
+      });
+    }, 600);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="bg-black text-[#2dd4bf] p-3 font-mono text-xs text-left w-full flex-1 border-4 border-black flex flex-col justify-end min-h-[120px]">
+      {lines.map((line, i) => (
+        <div key={i}>{line}</div>
+      ))}
+      <div className="animate-pulse">_</div>
+    </div>
+  );
+}
+
 export default function RequestStatus() {
   const { id } = useParams();
   const location = useLocation();
@@ -124,9 +166,8 @@ export default function RequestStatus() {
         }) : null}
         
         {!isLoaded && (
-          <div className="col-span-full neu-box p-6 flex flex-col items-center justify-center bg-[#fdf0d5] border-dashed border-4 border-black">
-             <Loader2 className="w-8 h-8 animate-spin mb-2" />
-             <p className="font-bold uppercase">Agent is thinking...</p>
+          <div className="col-span-full neu-box p-4 flex flex-col items-center justify-center bg-[#fdf0d5]">
+             <JibberishTerminal />
           </div>
         )}
       </div>
@@ -167,13 +208,13 @@ export default function RequestStatus() {
           
           {logs.length === 0 && !isLoaded && (
             <div className="flex items-center gap-2 font-bold text-sm text-gray-500 animate-pulse mt-4 self-start">
-              <Activity className="w-4 h-4" /> Fetching live reasoning from agents...
+              <Activity className="w-4 h-4" /> DECRYPTING AGENT COGNITION STREAM...
             </div>
           )}
           
           {!isLoaded && logs.length > 0 && (
              <div className="flex items-center gap-2 font-bold text-sm text-blue-500 animate-pulse mt-4 self-start">
-               <Activity className="w-4 h-4" /> Agent is analyzing next step...
+               <Activity className="w-4 h-4" /> SYNTHESIZING NEURAL OUTPUT...
              </div>
           )}
         </div>
