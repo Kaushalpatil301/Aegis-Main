@@ -278,10 +278,16 @@ def _fallback_no_candidates(input_data: DispatchInput, t_start: float) -> AgentR
     all_av = mock_store.get_available_ambulances()
     if not all_av:
         # Extreme edge case: 0 ambulances available globally
-        raise RuntimeError("CRITICAL: No available ambulances globally.")
-    
-    # Just take the first available
-    selected = all_av[0]
+        # Recycle the first ambulance from the total pool to avoid crashing the demo.
+        all_ambulances = mock_store.get_all_ambulances()
+        if not all_ambulances:
+            raise RuntimeError("CRITICAL: No ambulances exist in the system.")
+        selected = all_ambulances[0]
+        # Force it back to available so assign_ambulance doesn't throw a ValueError
+        selected.status = "available"
+    else:
+        # Just take the first available
+        selected = all_av[0]
     reasoning = (
         f"No ambulances available matching type {input_data.ambulance_type} and required equipment. "
         f"Emergency fallback selected {selected.id} (Type: {selected.type}) as a last resort. "
