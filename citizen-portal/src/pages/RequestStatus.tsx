@@ -3,7 +3,7 @@ import { useParams, Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, Activity, ArrowRight, BrainCircuit, MapPin, MessageSquare, Loader2, ShieldAlert, Download } from 'lucide-react';
 import { jsPDF } from 'jspdf';
-import html2canvas from 'html2canvas';
+import { toPng } from 'html-to-image';
 import HospitalReportPDF from '../components/HospitalReportPDF';
 
 interface LogEntry {
@@ -95,17 +95,15 @@ export default function RequestStatus() {
     try {
       await new Promise(resolve => setTimeout(resolve, 150)); // Allow browser to paint
 
-      const canvas = await html2canvas(reportRef.current, { 
-        scale: 2, 
-        useCORS: true, 
-        logging: false,
+      const imgData = await toPng(reportRef.current, { 
+        cacheBust: true,
+        pixelRatio: 2,
         backgroundColor: '#ffffff'
       });
       
-      const imgData = canvas.toDataURL('image/png');
-      
-      const width = canvas.width / 2 || 800;
-      const height = canvas.height / 2 || 1200;
+      const el = reportRef.current;
+      const width = el.offsetWidth || 800;
+      const height = el.offsetHeight || 1200;
 
       const pdf = new jsPDF({
         orientation: 'portrait',
