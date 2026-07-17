@@ -4,6 +4,7 @@ import EmergencyRequest from './pages/EmergencyRequest';
 import RequestStatus from './pages/RequestStatus';
 import AmbulanceTracking from './pages/AmbulanceTracking';
 import CallEmergency from './pages/CallEmergency';
+import NotFound from './pages/NotFound';
 
 function App() {
   return (
@@ -15,6 +16,7 @@ function App() {
           <Route path="/call" element={<CallEmergency />} />
           <Route path="/status/:id" element={<RequestStatus />} />
           <Route path="/tracking/:id" element={<AmbulanceTracking />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </div>
     </Router>
