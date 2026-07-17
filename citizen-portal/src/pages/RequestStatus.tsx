@@ -86,18 +86,22 @@ export default function RequestStatus() {
   const handleDownloadPDF = async () => {
     if (!reportRef.current) return;
     try {
-      const canvas = await html2canvas(reportRef.current, { scale: 2 });
+      const canvas = await html2canvas(reportRef.current, { scale: 2, useCORS: true, logging: false });
       const imgData = canvas.toDataURL('image/png');
+      
+      const width = canvas.width / 2 || 800;
+      const height = canvas.height / 2 || 1200;
+
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'px',
-        format: [canvas.width / 2, canvas.height / 2]
+        format: [width, height]
       });
-      pdf.addImage(imgData, 'PNG', 0, 0, canvas.width / 2, canvas.height / 2);
+      pdf.addImage(imgData, 'PNG', 0, 0, width, height);
       pdf.save(`Admission_Report_${id || 'SIM-8842'}.pdf`);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to generate PDF:', error);
-      alert('Failed to generate PDF. Please try again.');
+      alert('Failed to generate PDF: ' + (error.message || error.toString()));
     }
   };
 
