@@ -1,7 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, Activity, ArrowRight, BrainCircuit, MapPin, MessageSquare, Loader2, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, Activity, ArrowRight, BrainCircuit, MapPin, MessageSquare, Loader2, ShieldAlert, Download } from 'lucide-react';
+import { jsPDF } from 'jspdf';
+import html2canvas from 'html2canvas';
+import HospitalReportPDF from '../components/HospitalReportPDF';
 
 interface LogEntry {
   sender: string;
@@ -70,6 +73,7 @@ export default function RequestStatus() {
   const [step, setStep] = useState(0);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const logsEndRef = useRef<HTMLDivElement>(null);
+  const reportRef = useRef<HTMLDivElement>(null);
 
   // Removed auto-scroll so user can read agent traces at their own pace
 
@@ -78,6 +82,24 @@ export default function RequestStatus() {
   const [finalData, setFinalData] = useState<any>(null);
   const [isRejected, setIsRejected] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
+
+  const handleDownloadPDF = async () => {
+    if (!reportRef.current) return;
+    try {
+      const canvas = await html2canvas(reportRef.current, { scale: 2 });
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'px',
+        format: [canvas.width / 2, canvas.height / 2]
+      });
+      pdf.addImage(imgData, 'PNG', 0, 0, canvas.width / 2, canvas.height / 2);
+      pdf.save(`Admission_Report_${id || 'SIM-8842'}.pdf`);
+    } catch (error) {
+      console.error('Failed to generate PDF:', error);
+      alert('Failed to generate PDF. Please try again.');
+    }
+  };
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval>;
@@ -287,12 +309,21 @@ export default function RequestStatus() {
           </div>
         </div>
       )}
+      
+      {isLoaded && finalData?.hospital_report && (
+         <HospitalReportPDF data={finalData.hospital_report} reportRef={reportRef} />
+      )}
 
-      <div className="flex justify-center mt-2">
+      <div className="flex justify-center mt-2 gap-4 flex-wrap">
         {isLoaded && !isRejected ? (
-          <Link to={`/tracking/${id || 'SIM-8842'}`} className="neu-btn px-8 py-4 flex items-center gap-2 bg-[#2dd4bf] text-black text-xl hover:translate-y-[2px] hover:translate-x-[2px]">
-             PROCEED TO LIVE TRACKING <ArrowRight className="w-6 h-6" />
-          </Link>
+          <>
+            <button onClick={handleDownloadPDF} className="neu-btn px-8 py-4 flex items-center gap-2 bg-[#ff477e] text-white text-xl hover:translate-y-[2px] hover:translate-x-[2px]">
+               <Download className="w-6 h-6" /> DOWNLOAD REPORT
+            </button>
+            <Link to={`/tracking/${id || 'SIM-8842'}`} className="neu-btn px-8 py-4 flex items-center gap-2 bg-[#2dd4bf] text-black text-xl hover:translate-y-[2px] hover:translate-x-[2px]">
+               PROCEED TO LIVE TRACKING <ArrowRight className="w-6 h-6" />
+            </Link>
+          </>
         ) : isLoaded && isRejected ? (
           <Link to="/" className="neu-btn px-8 py-4 flex items-center gap-2 bg-[#fdf274] text-black text-xl hover:translate-y-[2px] hover:translate-x-[2px]">
              RETURN TO HOME
