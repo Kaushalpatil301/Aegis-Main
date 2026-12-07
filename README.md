@@ -1,110 +1,91 @@
 # AEGIS
 
-**AEGIS (Agentic Emergency Grade Intelligent System)** is a multi-agent asynchronous emergency dispatch and hospital-routing platform. It ingests emergency reports across web, voice, SMS, and WhatsApp channels, runs a guarded multi-agent triage-to-admission pipeline with Pydantic-validated structured outputs, and streams live dispatch status to a citizen tracking portal.
+Multi-agent asynchronous emergency dispatch pipeline (intake to hospital admission) with Pydantic-validated structured outputs, centralized LLM guardrails, deterministic rule-based fallbacks, and multi-channel intake across Web, Voice, SMS, and WhatsApp.
+
+**Live Gateway:** [aegis-main-1.onrender.com](https://aegis-main-1.onrender.com) · **Agent Backend:** [aegis-main-jze2.onrender.com](https://aegis-main-jze2.onrender.com)  
+**Stack:** Python 3.11+ · FastAPI · Pydantic v2 · `asyncio` · `httpx` · `tenacity` · OpenRouter · React 19 · TypeScript · Leaflet · Twilio  
+**Docs:** [Architecture](docs/architecture.md) · [API Reference](docs/api.md) · [Gateway Guide](gateway/README.md) · [Citizen Portal](citizen-portal/README.md) · [GitHub About Metadata](.github/ABOUT.md)
 
 ---
 
-## Architecture Overview
-
-```mermaid
-flowchart LR
-    C["Citizen Portal (React + TS)"] -->|REST / Audio| G["Multi-Channel Gateway (FastAPI)"]
-    T["Twilio (Voice / SMS / WhatsApp)"] -->|Webhooks| G
-    G -->|StandardEmergencyEvent| O["Agent Backend Orchestrator (FastAPI)"]
-    O --> I["1. Intake & Geocoding"]
-    I --> S["2. Security Filter"]
-    S --> TV["3. Triage <-> Verifier Loop"]
-    TV --> AC["4. Ambulance Classifier"]
-    AC --> DH["5. Dispatch & Hospital Matcher (asyncio.gather)"]
-    DH --> AF["6. Admission Formalities & Brief"]
-    O <-->|Rate Limiter + Circuit Breaker + Retries| LLM["OpenRouter LLM Gateway"]
-```
-
-### Pipeline Highlights
-- **Concurrent Async Orchestration:** Runs `dispatch` and `hospital_matcher` concurrently via `asyncio.gather`, streaming per-agent progress over Server-Sent Events (`POST /incident/stream`).
-- **7-Stage Core Pipeline + Security Guardrail:** Modular agents in `agent-backend/agents/` cover `intake`, `security_filter`, `triage`, `verifier` (with a bounded 1-retry disagreement loop), `ambulance_classifier`, `dispatch`, `hospital_matcher`, and `admission_formalities`.
-- **LLM Gateway Guardrails:** All model calls route through a single async chokepoint (`llm_gateway.py`) enforced by a token-bucket `RateLimiter`, a 3-failure `CircuitBreaker`, `tenacity` exponential-backoff retries, input sanitization, and deterministic rule-based fallbacks.
-- **Confidence-Based Human Escalation:** Automatically sets `requires_human_review: true` whenever any agent confidence drops below `0.5` or the `triage`/`verifier` disagreement loop remains unresolved after retry.
-
----
-
-## Repository Structure
+## Architecture & Flow
 
 ```text
-Aegis-Main/
-├── agent-backend/          # FastAPI multi-agent orchestrator, LLM gateway, guardrails & pytest suite
-│   ├── agents/             # Modular pipeline agents (intake through admission_formalities)
-│   ├── data/               # Reference hospital & ambulance dataset and lookup store
-│   ├── guardrails/         # Rate limiter, circuit breaker, and input sanitizer
-│   ├── models/             # Strict Pydantic v2 input, agent result, and output schemas
-│   ├── scripts/            # End-to-end and live diagnostic verification scripts
-│   ├── tests/              # Unit and orchestrator test suite (pytest)
-│   ├── llm_gateway.py      # Centralized OpenRouter async client with resilience layers
-│   ├── orchestrator.py     # Streaming and batch async pipeline coordinator
-│   └── main.py             # FastAPI service (/health, /incident, /incident/stream)
-├── gateway/                # Multi-channel intake gateway (Web, Voice, SMS, WhatsApp)
-│   ├── adapters/           # Channel-specific payload adapters + Sarvam AI speech helper
-│   ├── normalizer/         # Converts channel payloads into StandardEmergencyEvent
-│   ├── dispatcher/         # Async/background event forwarding to agent-backend
-│   └── main.py             # Gateway FastAPI server
-├── citizen-portal/         # React + TypeScript + Vite citizen UI with Leaflet map & PDF export
-├── docs/                   # Architecture deep dive and API reference
-├── CONTRIBUTING.md         # Contribution and testing workflow
-└── LICENSE                 # MIT License
+Citizen Portal (React + TS + Leaflet) / Twilio (Voice, SMS, WhatsApp)
+  └──▶ Multi-Channel Gateway (gateway/main.py)
+         └──▶ StandardEmergencyEvent ──▶ Agent Backend Orchestrator (POST /incident/stream)
+                │
+                ├──▶ 1. Intake Agent (multimodal text/audio/location consolidation)
+                ├──▶ 2. Security Filter (prompt-injection & abuse check)
+                ├──▶ 3. Triage <-> Verifier Loop (severity 1–10, max 1 retry)
+                ├──▶ 4. Ambulance Classifier (BLS / ALS / trauma / neonatal)
+                ├──▶ 5. Dispatch + Hospital Matcher (concurrent via asyncio.gather)
+                └──▶ 6. Admission Formalities & Brief
+                       │
+                       ▼
+                OpenRouter LLM Gateway (llm_gateway.py):
+                  Sanitizer -> Token-Bucket RateLimiter -> CircuitBreaker -> tenacity Retries -> Rule-Based Fallback
 ```
 
----
-
-## Tech Stack
-
-- **Agent Backend:** Python 3.11+, FastAPI, Uvicorn, Pydantic v2, `asyncio`, `httpx`, `tenacity`, OpenRouter API, `pytest`
-- **Intake Gateway:** FastAPI, Twilio (Voice, SMS, WhatsApp webhooks), Sarvam AI speech transcription/translation
-- **Citizen Portal:** React 19, TypeScript, Vite, Tailwind CSS, Leaflet (`react-leaflet`), Framer Motion, jsPDF
+- **Streaming & Batch Execution:** `process_incident_stream` (`agent-backend/orchestrator.py`) yields `AgentResult` updates over SSE as stages finish and appends every result (reasoning, confidence, latency, source) to `FinalOutput.agent_trace`.
+- **Concurrent Routing:** `dispatch` and `hospital_matcher` run in parallel via `asyncio.gather`.
+- **Confidence Escalation:** Sets `requires_human_review = true` if any agent returns `confidence < 0.5` or if `verifier` still disagrees with `triage` after its single retry.
 
 ---
 
-## Quick Start
+## Key Engineering Decisions & Trade-offs
 
-### 1. Start the Agent Backend
+- **Centralized LLM Gateway (`llm_gateway.py`) vs. Per-Agent HTTP Calls:** Routing every agent through one chokepoint guarantees consistent enforcement of the token-bucket `RateLimiter` (`5.0/s`, burst `100`), `CircuitBreaker` (`3` failures, `30s` cooldown), and `tenacity` backoff (`2` attempts) across the entire pipeline.
+- **Deterministic Fallbacks Over Hard Failures:** Every agent catches `LLMGatewayError` and falls back to rule-based scoring/selection so emergency routing degrades gracefully instead of returning `500` when upstream LLMs throttle or fail.
+- **Bounded 1-Retry Triage↔Verifier Loop:** Capping disagreement retries at `1` bounds worst-case dispatch latency and escalates unresolved ambiguity to human dispatchers (`requires_human_review`).
+- **Remaining Limitations:** `agent-backend/data/` resolves ambulances and hospitals from a static JSON dataset (`mock_store.py`) and `gateway/dispatcher/agent_api.py` keeps tracking state in memory; persisting dispatch state to PostgreSQL/Redis is required for multi-worker deployments.
+
+---
+
+## Quick Start (Local Setup)
+
+### 1. Clone and Configure Environment
 ```bash
-cd agent-backend
+git clone https://github.com/Kaushalpatil301/AEGIS.git
+cd AEGIS/agent-backend
+cp .env.example .env     # Set OPENROUTER_API_KEY
+```
+
+### 2. Start Agent Backend (Port 8001)
+```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate | macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn main:app --reload --port 8001
 ```
 
-### 2. Start the Multi-Channel Gateway
+### 3. Start Multi-Channel Gateway (Port 8000, New Terminal)
 ```bash
-cd gateway
+cd ../gateway
 pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
 
-### 3. Start the Citizen Portal
+### 4. Start Citizen Portal (Port 5173, New Terminal)
 ```bash
-cd citizen-portal
+cd ../citizen-portal
 npm install
 npm run dev
 ```
 
 ---
 
-## Running Tests
+## Benchmarks / Verification
+
+- **Automated Test Suite (`agent-backend/tests/`):** `81` `pytest` tests across `9` unit and orchestrator modules (`test_intake.py`, `test_triage.py`, `test_verifier.py`, `test_ambulance_classifier.py`, `test_dispatch.py`, `test_hospital_matcher.py`, `test_admission_formalities.py`, `test_main.py`, `test_orchestrator.py`) covering Pydantic validation, sanitizer injection stripping, retry caps, and LLM-failure fallbacks.
+- **End-to-End Matrix & Diagnostic Scripts (`agent-backend/scripts/`):** Includes `run_test_matrix.py`, `test_fallback.py`, `test_security.py`, `test_mumbai_e2e.py`, and recorded trace telemetry in `agent-backend/test_matrix.log` capturing per-agent `latency_ms` and confidence scores across multimodal test cases.
 
 ```bash
 cd agent-backend
-pytest
+python -m pytest tests -v
+python scripts/test_fallback.py
 ```
-
-Additional documentation is available in [docs/architecture.md](docs/architecture.md) and [docs/api.md](docs/api.md).
 
 ---
 
-## Author
-
-**Kaushal Patil** · [GitHub](https://github.com/Kaushalpatil301) · [kaushalpatil301@gmail.com](mailto:kaushalpatil301@gmail.com)
-
-## License
-
-Distributed under the [MIT License](LICENSE).
+**Author:** Kaushal Patil · [GitHub](https://github.com/Kaushalpatil301) · [kaushalpatil301@gmail.com](mailto:kaushalpatil301@gmail.com) · [MIT License](LICENSE)
